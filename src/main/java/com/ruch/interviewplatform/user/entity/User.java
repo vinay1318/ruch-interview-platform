@@ -1,7 +1,6 @@
 package com.ruch.interviewplatform.user.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -14,6 +13,13 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class User {
+
+    @PrePersist
+    protected void onCreate(){
+        if(createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+    }
 
     @Column(name="id")
     @Id
