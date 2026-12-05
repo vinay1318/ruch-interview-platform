@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -103,25 +104,59 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex,
+                                                                         HttpServletRequest request) {
+
+        if (isDuplicateEmailViolation(ex)) {
+
+            ApiErrorResponse errorResponse = new ApiErrorResponse(
+                    LocalDateTime.now(),
+                    HttpStatus.CONFLICT.value(),
+                    "CONFLICT",
+                    "Email is already registered",
+                    request.getRequestURI(),
+                    MDC.get("requestId"),
+                    null
+            );
+
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(errorResponse);
+        }
+
+        ApiErrorResponse errorResponse = new ApiErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "INTERNAL_SERVER_ERROR",
+                "An unexpected error occurred. Please try again later.",
+                request.getRequestURI(),
+                MDC.get("requestId"),
+                null
+        );
+
+        log.error("Unexpected database integrity violation", ex);
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+    }
 
 
+    private boolean isDuplicateEmailViolation(Throwable throwable){
 
+        if(throwable == null){
+            return false;
+        }
 
+        String message = throwable.getMessage();
 
+        if(message != null && message.contains("uk_users_email")){
+            return true;
+        }
 
+        Throwable cause = throwable.getCause();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+        return isDuplicateEmailViolation(cause);
 
     }
+
+
+
+}
