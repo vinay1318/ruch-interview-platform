@@ -43,6 +43,20 @@ public class RegistrationRequestTest {
 
         assertEquals("email",violation.getPropertyPath().toString());
 
+    }
+
+    @Test
+    public void shouldRejectEmailWithoutDomainExtension(){
+
+        RegistrationRequest request = new RegistrationRequest("user@example","123456789");
+
+        Set<ConstraintViolation<RegistrationRequest>> violations = validator.validate(request);
+
+        assertFalse(violations.isEmpty());
+
+        ConstraintViolation<RegistrationRequest> violation = violations.iterator().next();
+
+        assertEquals("email",violation.getPropertyPath().toString());
 
     }
 }
